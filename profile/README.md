@@ -46,18 +46,6 @@ Firmware, ROS 2, control software and tools.
 
 **[All software repos →](https://github.com/search?q=org%3APoliTOcean+topic%3Asoftware&type=repositories)**
 
-## ⚡ Electronics
-
-Our PCBs, designed in KiCad. Every board has automatic renders, an
-**interactive BOM** you can open in the browser, and production files
-generated at every change.
-
-| | Board | Links |
-|---|---|---|
-| <img src="https://raw.githubusercontent.com/PoliTOcean/nereo_FC_pcb/main/docs/img/flight_controller_2_layer-3d.png" width="200"> | **Nereo flight controller**<br>STM32F4, 2 layers | [Repo](https://github.com/PoliTOcean/nereo_FC_pcb) · [Interactive BOM](https://politocean.github.io/nereo_FC_pcb/) · [Firmware](https://github.com/PoliTOcean/nereo_FC_firmware) |
-
-**[All electronics repos →](https://github.com/search?q=org%3APoliTOcean+topic%3Aelectronics&type=repositories)**
-
 ## 🛠️ How we work
 
 - Every repo has a topic: **`software`** or **`electronics`**. The topic decides which team can work on it.
