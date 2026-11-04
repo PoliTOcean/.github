@@ -38,11 +38,13 @@ Firmware, ROS 2, control software and tools.
 |------|-------------|
 | [`nereo_ros2_code`](https://github.com/PoliTOcean/nereo_ros2_code) | ROS 2 code for the Nereo ROV |
 | [`nereo_FC_firmware`](https://github.com/PoliTOcean/nereo_FC_firmware) | Flight controller firmware (STM32F460VIT6) |
+| [`Doride`](https://github.com/PoliTOcean/doride_ros2_code) | ROS 2 code for Doride (AUV prototype) |
 | [`Oceanix`](https://github.com/PoliTOcean/Oceanix) | ROV control software: sensors, communication, motors |
 | [`NEXUS`](https://github.com/PoliTOcean/NEXUS) | Control GUI for EVA |
 | [`ros2_controller_tuning_aid`](https://github.com/PoliTOcean/ros2_controller_tuning_aid) | ROS 2 package for tuning vehicle controllers |
 | [`Float`](https://github.com/PoliTOcean/Float) | Firmware for the float project |
 | [`website`](https://github.com/PoliTOcean/website) | The team's official website |
+
 
 **[All software repos →](https://github.com/search?q=org%3APoliTOcean+topic%3Asoftware&type=repositories)**
 
