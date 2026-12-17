@@ -17,13 +17,13 @@ jobs:
   kibot:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
           fetch-depth: 0
 
       - name: Scarica strumenti condivisi
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: PoliTOcean/.github
           ref: ${{ inputs.tools_ref }}
@@ -99,7 +99,7 @@ jobs:
             case "$(basename "$f")" in "$N"-*) ;; *) rm -f "$f" ;; esac
           done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: steps.prj.outputs.found == 'true'
         with:
           name: pcb-outputs
@@ -115,7 +115,20 @@ jobs:
             echo ""
             echo "- **Gerber, forature, PDF dello schema, modello 3D STEP, render e BOM interattiva**: in fondo a questa pagina, sezione *Artifacts* → \`pcb-outputs\`."
             echo "- BOM interattiva: scompatta \`pcb-outputs\` e apri \`outputs/bom/*-ibom.html\` nel browser."
+            echo ""
+            echo "<details><summary>File in <code>pcb-outputs</code></summary>"
+            echo ""
+            find outputs docs/img -type f | sort | sed 's/^/- /'
+            echo "</details>"
           } >> "$GITHUB_STEP_SUMMARY"
+          FILES=$(find outputs docs/img -type f | sort | tr '\n' ' ')
+          echo "::notice title=File generati::$FILES"
+          # Avvisa se manca qualcosa che dovrebbe esserci con la config condivisa
+          for want in outputs/gerbers outputs/pdf outputs/3d outputs/bom; do
+            if [ "${{ steps.prj.outputs.config }}" = ".politocean/kibot/pcb.kibot.yaml" ] && [ -z "$(ls -A "$want" 2>/dev/null)" ]; then
+              echo "::warning::Manca $want negli output: controlla il log di KiBot."
+            fi
+          done
 
       - name: Aggiorna README e render
         if: steps.prj.outputs.found == 'true' && github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
