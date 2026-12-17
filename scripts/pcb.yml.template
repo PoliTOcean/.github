@@ -1,0 +1,23 @@
+# Non modificare questo file: la logica sta in PoliTOcean/.github ed e' uguale per tutte le schede.
+name: PCB outputs
+on:
+  push:
+    branches: [main]
+    paths: ['hardware/**', 'README.md', '.github/workflows/pcb.yml']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pcb-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  setup:
+    uses: PoliTOcean/.github/.github/workflows/repo-setup.yml@main
+    secrets: inherit
+
+  pcb:
+    uses: PoliTOcean/.github/.github/workflows/kibot-pcb.yml@main
