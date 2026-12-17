@@ -6,7 +6,7 @@
 #   scripts/port-pcb-repos.sh --apply    # apre davvero le PR
 #
 # Cosa cambia in ogni repo:
-#   - .github/workflows/pcb.yml  → versione nuova (setup automatico + controlli), toglie job vecchi (es. Cloudflare)
+#   - .github/workflows/pcb.yml  → versione nuova (controlli + config condivisa), toglie job vecchi (es. Cloudflare)
 #   - hardware/config.kibot.yaml → cancellato se e' una copia non modificata di quello del template
 #     (cosi' la repo usa la config condivisa e riceve gli aggiornamenti); se e' personalizzato resta.
 set -euo pipefail
@@ -38,7 +38,7 @@ for R in $REPOS; do
   git checkout -q -b "$BRANCH"
   mkdir -p .github/workflows
   cp "$HERE/pcb.yml.template" .github/workflows/pcb.yml
-  NOTES="- Workflow aggiornato alla versione condivisa nuova (setup automatico, controlli con messaggi chiari)."
+  NOTES="- Workflow aggiornato alla versione condivisa nuova (controlli con messaggi chiari, config KiBot condivisa)."
   if [ -f hardware/config.kibot.yaml ]; then
     if is_stock_config hardware/config.kibot.yaml; then
       git rm -q hardware/config.kibot.yaml

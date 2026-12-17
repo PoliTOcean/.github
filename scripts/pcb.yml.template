@@ -15,9 +15,5 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  setup:
-    uses: PoliTOcean/.github/.github/workflows/repo-setup.yml@main
-    secrets: inherit
-
   pcb:
     uses: PoliTOcean/.github/.github/workflows/kibot-pcb.yml@main

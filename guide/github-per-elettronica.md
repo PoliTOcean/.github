@@ -12,7 +12,7 @@ Questa guida accompagna la presentazione *GitHub per l'elettronica* e parte da z
 >
 > Per accessi e problemi con le Action scrivi a Davide Colabella, admin GitHub di PoliTOcean.
 
-> Alcune cose le fa il bot. Al primo push aggiunge il topic `electronics` e scrive il nome della repo nel README. A ogni pull request controlla la scheda e, se trova un problema, ti spiega in italiano cosa sistemare. Dopo ogni merge genera render, BOM e file di produzione.
+> Alcune cose le fa il bot. Entro un quarto d'ora dalla creazione aggiunge il topic `electronics`, e al primo merge scrive il nome della repo nel README. A ogni pull request controlla la scheda e, se trova un problema, ti spiega in italiano cosa sistemare. Dopo ogni merge genera render, BOM e file di produzione.
 
 ---
 
@@ -93,13 +93,13 @@ Si parte sempre da `template_electronics`, che contiene la struttura delle carte
    - **Visibility:** Private.
 3. Clicca **Create repository**.
 
-### B2. Controlla che il bot abbia fatto il setup
+### B2. Aspetta il topic
 
-1. Apri la tab **Actions** della repo. Troverai una run *PCB outputs* partita da sola: aspetta che finisca, ci mette circa un minuto.
-2. Aprila e guarda il riepilogo (**Summary**). Deve dire che il topic `electronics` c'è.
-3. Se invece dice *Setup automatico non disponibile*, aggiungi il topic a mano seguendo le indicazioni del riepilogo e avvisa Davide Colabella.
+Il topic `electronics` lo aggiunge il bot entro un quarto d'ora dalla creazione: lo vedi nella colonna *About*, a destra nella pagina della repo. Se dopo mezz'ora non c'è ancora, avvisa Davide Colabella.
 
-> Non devi toccare *Settings* né aggiungere il topic a mano. Se qualcuno lo toglie, il bot lo rimette al push successivo.
+Puoi andare avanti con B3 senza aspettare.
+
+> Non devi toccare *Settings* né aggiungere il topic a mano. Se qualcuno lo toglie, il bot lo rimette.
 >
 > Le schede non hanno GitHub Pages: con il piano Free dell'organizzazione le repo private non possono usarlo. I render li vedi nel README, la BOM interattiva la scarichi dagli artifact della run.
 
@@ -125,7 +125,7 @@ Si parte sempre da `template_electronics`, che contiene la struttura delle carte
 ### Controllo di fine Parte B
 
 - [ ] Repo in PoliTOcean, privata, con nome `<rov>_<componente>_pcb`
-- [ ] Il riepilogo della prima run conferma il topic
+- [ ] Topic `electronics` presente
 - [ ] Prima PR con Action verde e merge fatto
 - [ ] Render visibili nel README, BOM interattiva negli artifact della run
 - [ ] README compilato (parti tra `<…>`) e riquadro iniziale cancellato
@@ -287,7 +287,7 @@ Di solito il riepilogo della run (**Actions**, apri la run, **Summary**) dice gi
 | *Il PCB non è stato salvato con KiCad 10* | Apri il progetto con KiCad 10, salva schematico e PCB, fai commit |
 | *Questa PR modifica file in docs/* | `docs/` la aggiorna il bot. In GitHub Desktop fai tasto destro sul file → **Discard changes**, poi **Pull origin** |
 | *Il nome … non segue il formato* | Rinomina la repo da **Settings → General → Repository name** |
-| *Setup automatico non disponibile* | Fai i passi indicati nel riepilogo e avvisa Davide Colabella |
+| Il topic `electronics` non compare dopo mezz'ora | Avvisa Davide Colabella |
 | Push rifiutato | Il bot ha fatto un commit prima di te: **Pull origin**, poi di nuovo **Push origin** |
 | File che non si aprono | Qualcuno non usa KiCad 10 |
 | PoliTOcean non compare come *Owner* | Ti manca il permesso di creare repo: chiedi a Davide Colabella |
@@ -304,7 +304,7 @@ Se non riesci a risolvere, manda a Davide Colabella il link alla run e uno scree
 
 - [ ] Creata con *Use this template* da `template_electronics`, owner PoliTOcean, privata
 - [ ] Nome `<rov>_<componente>_pcb`
-- [ ] Il riepilogo della prima run conferma il topic
+- [ ] Topic `electronics` presente
 - [ ] Clonata con GitHub Desktop, fuori da Dropbox
 - [ ] Un solo progetto, direttamente in `hardware/`, percorsi con `${KIPRJMOD}`
 - [ ] Prima PR con Action verde, render completo e BOM corretta

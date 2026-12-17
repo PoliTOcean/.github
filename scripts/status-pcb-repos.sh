@@ -15,10 +15,10 @@ REPOS=$(gh search repos --owner "$ORG" --topic electronics --limit 200 --json na
 
 printf '%-32s %-9s %-10s %-12s %s\n' REPO WORKFLOW "PR PORT" "ULTIMA RUN" LINK
 for R in $REPOS; do
-  # Versione del workflow su main: v2 = richiama repo-setup.yml
+  # Versione del workflow su main: v2 = ha il commento 'Non modificare questo file'
   WF=$(gh api "repos/$ORG/$R/contents/.github/workflows/pcb.yml" -H 'Accept: application/vnd.github.raw' 2>/dev/null || true)
   if [ -z "$WF" ]; then VER="MANCA"
-  elif echo "$WF" | grep -q 'repo-setup.yml'; then VER="v2"
+  elif echo "$WF" | grep -q 'Non modificare questo file'; then VER="v2"
   else VER="v1"; fi
 
   PR=$(gh pr list --repo "$ORG/$R" --head "$BRANCH" --state all --json state --jq '.[0].state // "-"' 2>/dev/null || echo "?")

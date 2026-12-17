@@ -1,0 +1,50 @@
+name: Setup repo PCB
+
+# Aggiunge il topic `electronics` a tutte le repo *_pcb dell'organizzazione che non ce l'hanno.
+# Gira qui e non nelle schede perche' con il piano Free i secret di organizzazione
+# non si possono usare nelle repo private.
+#
+# Serve il secret di organizzazione PCB_SETUP_TOKEN, con Repository access = Selected repositories → solo .github.
+# Token: fine-grained, resource owner PoliTOcean, All repositories, Administration: Read and write.
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Topic electronics sulle repo *_pcb
+        env:
+          GH_TOKEN: ${{ secrets.PCB_SETUP_TOKEN }}
+          ORG: ${{ github.repository_owner }}
+        run: |
+          S="$GITHUB_STEP_SUMMARY"
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Manca il secret PCB_SETUP_TOKEN (o non e' visibile a questa repo)."
+            exit 1
+          fi
+          echo "### Repo *_pcb" >> "$S"
+          PAGE=1
+          while :; do
+            NAMES=$(gh api "orgs/$ORG/repos?per_page=100&page=$PAGE&type=all" \
+              --jq '.[] | select(.archived | not) | select(.name | test("_pcb$")) | .name')
+            COUNT=$(gh api "orgs/$ORG/repos?per_page=100&page=$PAGE&type=all" --jq 'length')
+            for NAME in $NAMES; do
+              TOPICS=$(gh api "repos/$ORG/$NAME/topics" --jq '.names | join(" ")')
+              if echo " $TOPICS " | grep -q ' electronics '; then
+                echo "- $NAME: ok" >> "$S"
+              else
+                ARGS=(); for t in $TOPICS electronics; do ARGS+=(-f "names[]=$t"); done
+                gh api -X PUT "repos/$ORG/$NAME/topics" "${ARGS[@]}" > /dev/null
+                echo "- $NAME: aggiunto il topic \`electronics\`" >> "$S"
+              fi
+            done
+            [ "$COUNT" -lt 100 ] && break
+            PAGE=$((PAGE + 1))
+          done

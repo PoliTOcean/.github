@@ -5,7 +5,7 @@ Profilo dell'organizzazione (`profile/`) e strumenti condivisi dalle repo PCB.
 | Percorso | Cosa |
 |---|---|
 | `.github/workflows/kibot-pcb.yml` | Workflow condiviso: controlli della scheda, KiBot, render e BOM |
-| `.github/workflows/repo-setup.yml` | Setup automatico: topic `electronics`, controllo nome |
+| `.github/workflows/pcb-setup.yml` | Ogni 15 minuti aggiunge il topic `electronics` alle repo `*_pcb` che non ce l'hanno |
 | `kibot/pcb.kibot.yaml` | Config KiBot usata dalle repo senza `hardware/config.kibot.yaml` |
 | `scripts/check_pcb.py` | Controlli (file da non caricare, percorsi assoluti, KiCad 10, …) |
 | `scripts/status-pcb-repos.sh` | Stato di tutte le schede: versione workflow, PR di port, ultima run |
@@ -16,8 +16,15 @@ Profilo dell'organizzazione (`profile/`) e strumenti condivisi dalle repo PCB.
 
 ### Una volta sola
 
-Crea il secret di organizzazione **`PCB_SETUP_TOKEN`** (fine-grained token o GitHub App sull'org, permessi
-*Administration: RW*, *Metadata: R*), visibile alle repo `*_pcb`. Senza, il setup si limita a dire cosa fare a mano.
+Il setup delle schede (topic `electronics`) gira qui, in `.github/workflows/pcb-setup.yml`, ogni 15 minuti
+e su richiesta da *Actions → Setup repo PCB → Run workflow*. Non gira nelle schede perché con il piano Free
+i secret di organizzazione non si possono usare nelle repo private.
+
+1. Fine-grained token dal tuo account: resource owner **PoliTOcean**, **All repositories**,
+   *Repository → Administration: Read and write*. Scadenza: segnatela.
+2. Secret di organizzazione **`PCB_SETUP_TOKEN`** con *Repository access → Selected repositories → solo `.github`*:
+   così il token non è leggibile dalle altre repo pubbliche.
+3. Alla scadenza: nuovo token e *Update secret*. Se il setup fallisce, la run in Actions è rossa e GitHub ti manda una email.
 
 ### Come si propaga una modifica
 
