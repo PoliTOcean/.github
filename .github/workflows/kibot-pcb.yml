@@ -1,27 +1,65 @@
 name: KiBot PCB (shared)
 
+# Workflow condiviso da tutte le repo PCB (create da template_electronics).
+# Le repo lo richiamano con:
+#   uses: PoliTOcean/.github/.github/workflows/kibot-pcb.yml@main
+# Ogni modifica qui vale subito per tutte le schede: provala prima su una repo sandbox.
+
 on:
   workflow_call:
+    inputs:
+      tools_ref:
+        description: Branch di PoliTOcean/.github da cui prendere script e config (per provare modifiche prima del merge)
+        type: string
+        default: main
 
 jobs:
   kibot:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
+          fetch-depth: 0
 
-      - name: Find KiCad project
+      - name: Scarica strumenti condivisi
+        uses: actions/checkout@v5
+        with:
+          repository: PoliTOcean/.github
+          ref: ${{ inputs.tools_ref }}
+          path: .politocean
+
+      - name: Controlla il nome della repo
+        run: |
+          NAME="${GITHUB_REPOSITORY#*/}"
+          if ! echo "$NAME" | grep -Eq '^[a-z0-9]+_[A-Za-z0-9.]+(_[A-Za-z0-9.]+)*_pcb$'; then
+            echo "::warning::Il nome '$NAME' non segue il formato <rov>_<componente>_pcb. Rinomina la repo da Settings → General."
+            echo "- ⚠️ Nome repo non nel formato \`<rov>_<componente>_pcb\`: rinominala da *Settings → General*." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Nelle PR un errore blocca il merge; su main segnala ma lascia generare i render
+      - name: Controlli della scheda
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            python3 .politocean/scripts/check_pcb.py --base "${{ github.event.pull_request.base.sha }}"
+          else
+            python3 .politocean/scripts/check_pcb.py
+          fi
+
+      - name: Trova il progetto KiCad
         id: prj
         run: |
           PRO=$(ls hardware/*.kicad_pro 2>/dev/null | head -n1 || true)
           if [ -z "$PRO" ]; then
             echo "::notice::Nessun progetto KiCad in hardware/: niente da generare."
+            echo "### ℹ️ Nessun progetto KiCad in \`hardware/\`" >> "$GITHUB_STEP_SUMMARY"
             echo "found=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           BASE="${PRO%.kicad_pro}"
           echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$BASE")" >> "$GITHUB_OUTPUT"
           echo "board=$BASE.kicad_pcb" >> "$GITHUB_OUTPUT"
           echo "schema=$BASE.kicad_sch" >> "$GITHUB_OUTPUT"
           # KiCad 10 a volte scrive un UUID tutto a zero per il foglio principale: KiBot non lo accetta
@@ -30,28 +68,85 @@ jobs:
             sed -i "/top_level_sheets/,/]/ s/00000000-0000-0000-0000-000000000000/$ROOT/" "$PRO"
           fi
 
+          # Configurazione: quella della repo se esiste, altrimenti quella condivisa
+          if [ -f hardware/config.kibot.yaml ]; then
+            CFG=hardware/config.kibot.yaml
+          else
+            CFG=.politocean/kibot/pcb.kibot.yaml
+          fi
+          echo "Configurazione KiBot: $CFG"
+          echo "config=$CFG" >> "$GITHUB_OUTPUT"
+
       - uses: INTI-CMNB/KiBot@v2_k10
         if: steps.prj.outputs.found == 'true'
         with:
-          config: hardware/config.kibot.yaml
+          config: ${{ steps.prj.outputs.config }}
           dir: .
           board: ${{ steps.prj.outputs.board }}
           schema: ${{ steps.prj.outputs.schema }}
 
-      - uses: actions/upload-artifact@v4
+      - name: Nomi fissi per i render
+        if: steps.prj.outputs.found == 'true'
+        run: |
+          # Copie con nome fisso (top/bottom/3d.png): il README non dipende dal nome del progetto
+          N="${{ steps.prj.outputs.name }}"
+          for v in top bottom 3d; do
+            if [ -f "docs/img/$N-$v.png" ]; then cp "docs/img/$N-$v.png" "docs/img/$v.png"; fi
+          done
+          # Se il progetto e' stato rinominato, togli i render col nome vecchio
+          for f in docs/img/*-top.png docs/img/*-bottom.png docs/img/*-3d.png; do
+            [ -e "$f" ] || continue
+            case "$(basename "$f")" in "$N"-*) ;; *) rm -f "$f" ;; esac
+          done
+
+      - uses: actions/upload-artifact@v6
         if: steps.prj.outputs.found == 'true'
         with:
           name: pcb-outputs
-          path: outputs/
+          path: |
+            outputs/
+            docs/img/
 
-      - name: Commit renders
-        if: steps.prj.outputs.found == 'true' && github.event_name != 'pull_request'
+      - name: Riepilogo
+        if: steps.prj.outputs.found == 'true'
         run: |
+          {
+            echo "### 📦 Risultati"
+            echo ""
+            echo "- **Gerber, forature, PDF dello schema, modello 3D STEP, render e BOM interattiva**: in fondo a questa pagina, sezione *Artifacts* → \`pcb-outputs\`."
+            echo "- BOM interattiva: scompatta \`pcb-outputs\` e apri \`outputs/bom/*-ibom.html\` nel browser."
+            echo ""
+            echo "<details><summary>File in <code>pcb-outputs</code></summary>"
+            echo ""
+            find outputs docs/img -type f | sort | sed 's/^/- /'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+          FILES=$(find outputs docs/img -type f | sort | tr '\n' ' ')
+          echo "::notice title=File generati::$FILES"
+          # Avvisa se manca qualcosa che dovrebbe esserci con la config condivisa
+          for want in outputs/gerbers outputs/pdf outputs/3d outputs/bom; do
+            if [ "${{ steps.prj.outputs.config }}" = ".politocean/kibot/pcb.kibot.yaml" ] && [ -z "$(ls -A "$want" 2>/dev/null)" ]; then
+              echo "::warning::Manca $want negli output: controlla il log di KiBot."
+            fi
+          done
+
+      - name: Aggiorna README e render
+        if: steps.prj.outputs.found == 'true' && github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+        run: |
+          REPO="${GITHUB_REPOSITORY#*/}"
+          # Compila da solo i segnaposto del README del template (NOME_REPO_FIRMWARE resta a mano)
+          if [ -f README.md ]; then
+            sed -i "/^>/!{s/NOME_REPO\b/$REPO/g; s/NOME_PROGETTO/${{ steps.prj.outputs.name }}/g}" README.md
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Update PCB renders [skip ci]"
-          git reset --hard
-          git pull --rebase
-          git push
+          git add -A docs README.md
+          if git diff --cached --quiet; then echo "Niente di nuovo da salvare."; exit 0; fi
+          git commit -q -m "Aggiorna render e BOM [skip ci]"
+          git reset --hard -q
+          for i in 1 2 3 4; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            echo "Push non riuscito (tentativo $i), riprovo..."; sleep $((i * 5))
+          done
+          echo "::error::Il bot non riesce a salvare i render su main. Se main e' protetto, consenti il push a github-actions[bot]; altrimenti contatta l'admin."
+          exit 1
