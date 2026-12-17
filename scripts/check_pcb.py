@@ -43,6 +43,8 @@ if len(in_hw) > 1:
 FORBIDDEN = [
     (r"\.kicad_prl$", "impostazioni personali dell'editor"),
     (r"-backups/", "backup automatici di KiCad"),
+    (r"(^|/)_restore_backup", "backup automatici di KiCad"),
+    (r"\.bak$", "copia di backup di un file"),
     (r"(^|/)_autosave-", "salvataggio automatico di KiCad"),
     (r"\.lck$", "file di lock: KiCad era aperto"),
     (r"(^|/)fp-info-cache$", "cache di KiCad"),
@@ -92,6 +94,10 @@ for pro in in_hw[:1]:
         if ABS.search(model) and not model.startswith("${"):
             err(f"Modello 3D con percorso assoluto: '{model}'. Spostalo in hardware/lib/local/ "
                 "e usa ${KIPRJMOD}/lib/local/...; altrimenti manca nel render.", str(pcb))
+        elif not model.startswith("${") and model not in missing:
+            missing.add(model)
+            warn(f"Modello 3D indicato solo col nome del file: '{model}'. Mettilo in hardware/lib/local/ "
+                 "e usa ${KIPRJMOD}/lib/local/...; altrimenti manca nel render e nello STEP.", str(pcb))
         elif model.startswith("${KIPRJMOD}"):
             p = Path("hardware") / model.replace("${KIPRJMOD}/", "", 1)
             if not p.exists() and model not in missing:
