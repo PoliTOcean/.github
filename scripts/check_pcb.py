@@ -107,7 +107,7 @@ for pro in in_hw[:1]:
 # 5. Nelle PR nessuno deve toccare docs/ a mano (lo aggiorna il bot)
 base = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == "--base" else None
 if base:
-    changed = git("diff", "--name-only", f"{base}...HEAD").splitlines()
+    changed = git("diff", "--name-only", "--diff-filter=AMR", f"{base}...HEAD").splitlines()
     touched = [f for f in changed if f.startswith("docs/")]
     if touched:
         err("Questa PR modifica file in docs/ (" + ", ".join(touched[:5]) + "). Quella cartella la aggiorna il bot: "
