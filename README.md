@@ -8,12 +8,35 @@ Profilo dell'organizzazione (`profile/`) e strumenti condivisi dalle repo PCB.
 | `.github/workflows/repo-setup.yml` | Setup automatico: topic `electronics`, controllo nome |
 | `kibot/pcb.kibot.yaml` | Config KiBot usata dalle repo senza `hardware/config.kibot.yaml` |
 | `scripts/check_pcb.py` | Controlli (file da non caricare, percorsi assoluti, KiCad 10, …) |
+| `scripts/status-pcb-repos.sh` | Stato di tutte le schede: versione workflow, PR di port, ultima run |
 | `scripts/port-pcb-repos.sh` | Apre una PR di aggiornamento in ogni repo `*_pcb` con topic `electronics` |
 | `guide/github-per-elettronica.md` | Tutorial per la sezione elettronica |
 
 ## Per l'admin
 
-1. Crea il secret di organizzazione **`PCB_SETUP_TOKEN`** (fine-grained token o GitHub App sull'org, permessi
-   *Administration: RW*, *Metadata: R*), visibile alle repo `*_pcb`. Senza, il setup si limita a dire cosa fare a mano.
-2. Merge di questo repo su `main`: da quel momento tutte le schede usano i controlli nuovi (anche senza port).
-3. `scripts/port-pcb-repos.sh` (prova a vuoto), poi `--apply` per aprire le PR nelle repo esistenti.
+### Una volta sola
+
+Crea il secret di organizzazione **`PCB_SETUP_TOKEN`** (fine-grained token o GitHub App sull'org, permessi
+*Administration: RW*, *Metadata: R*), visibile alle repo `*_pcb`. Senza, il setup si limita a dire cosa fare a mano.
+
+### Come si propaga una modifica
+
+Le schede richiamano i workflow di questa repo con `@main`: **ogni merge qui vale subito per tutte**.
+Cambiano invece solo con una PR in ogni repo i file che stanno nelle schede (`pcb.yml`, `config.kibot.yaml`, README).
+
+1. **Prova su una sandbox prima del merge.** In una repo `sandbox_*_pcb` con un progetto vero, nel suo `pcb.yml`:
+   ```yaml
+   pcb:
+     uses: PoliTOcean/.github/.github/workflows/kibot-pcb.yml@<branch>
+     with:
+       tools_ref: <branch>
+   ```
+   Apri una PR nella sandbox (deve essere verde, con render, STEP e BOM negli artifact), poi fai merge su main della sandbox
+   (il bot deve salvare i render). Prova anche una PR con un errore voluto (es. un `.zip`).
+2. **Merge su `main` di questa repo.**
+3. **Controllo:** `scripts/status-pcb-repos.sh --run` rilancia il workflow su tutte le schede; dopo qualche minuto
+   `scripts/status-pcb-repos.sh` mostra la tabella. Apri i link delle run non `success`: il riepilogo dice cosa non va.
+4. **Se si è rotto qualcosa per tutti:** revert del merge qui → tutte le schede tornano alla versione prima.
+5. **Port dei file nelle schede** (solo se cambiano `pcb.yml` o la config di serie):
+   `scripts/port-pcb-repos.sh` (prova a vuoto), poi `--apply` apre una PR per repo. Ogni PR fa girare i controlli nuovi:
+   merge di quelle verdi, le rosse si sistemano col responsabile della scheda. `status-pcb-repos.sh` mostra chi manca.

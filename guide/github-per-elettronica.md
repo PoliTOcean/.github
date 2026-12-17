@@ -122,7 +122,7 @@ Si parte **sempre** da `template_electronics`: contiene la struttura e il colleg
    - **rosso ❌** → **Details**: in cima alla pagina il riepilogo dice cosa sistemare (vedi Parte F).
 6. Dopo il merge il bot genera i render e li salva su `main`, e compila il nome della repo nel README.
 7. In GitHub Desktop passa a `main` e fai **Fetch origin / Pull origin**.
-8. Apri il `README.md` della repo su GitHub (✏️ in alto a destra): scrivi descrizione e link al firmware, cancella il riquadro iniziale. Puoi farlo anche dal browser, con una PR.
+8. Apri il `README.md` della repo su GitHub e clicca la matita ✏️: compila le parti tra `<…>` (funzione, ROV, firmware, connettori, responsabile) e cancella il riquadro iniziale. Salva con **Commit changes → Create a new branch… → Propose changes** e fai merge della PR.
 
 ### ✅ Controllo di fine Parte B
 
@@ -130,7 +130,7 @@ Si parte **sempre** da `template_electronics`: contiene la struttura e il colleg
 - [ ] Riepilogo della prima run: topic ✅
 - [ ] Prima PR con Action verde e merge fatto
 - [ ] Render visibili nel README, BOM interattiva negli artifact della run
-- [ ] README con descrizione e firmware, riquadro iniziale cancellato
+- [ ] README compilato (parti tra `<…>`), riquadro iniziale cancellato
 
 ---
 
@@ -274,7 +274,7 @@ Ripeti **B1–B3** (Giro 1: `sandbox_<tuonome>_pcb`; Giro 2: nome definitivo).
 | **BOM interattiva** | Run dell'Action → **Artifacts → `pcb-outputs`** → `outputs/bom/*-ibom.html` | File HTML: si apre nel browser, anche offline |
 | **Gerber, forature, PDF schema** | Run dell'Action → **Artifacts → `pcb-outputs`** | Cartella `outputs/gerbers`, zip pronto per il produttore |
 | **Modello 3D STEP** (per la meccanica) | Run dell'Action → **Artifacts → `pcb-outputs`** → `outputs/3d/` | Da importare in CAD meccanico (SolidWorks, Fusion, FreeCAD…) |
-| **Versione da ordinare** | **Releases → Draft a new release** | Crea un tag (es. `v1.0`) |
+| **Versione da ordinare** | **Releases → Draft a new release** | Crea un tag (es. `v1.0`) e aggiungi una riga alla tabella *Revisioni* del README |
 
 **Tutte le schede del team:** cerca su GitHub `org:PoliTOcean topic:electronics`.
 
@@ -315,7 +315,7 @@ Quasi sempre il **riepilogo della run** (Actions → run → Summary) dice già 
 - [ ] Clonata con GitHub Desktop, fuori da Dropbox
 - [ ] Un solo progetto, direttamente in `hardware/`, percorsi con `${KIPRJMOD}`
 - [ ] Prima PR con **Action verde**, render completo, BOM corretta
-- [ ] README: descrizione e firmware, riquadro iniziale cancellato
+- [ ] README compilato (parti tra `<…>`), riquadro iniziale cancellato
 - [ ] (Solo migrazione) cartella Dropbox **archiviata** e team avvisato
 
 ### Le 7 regole operative
