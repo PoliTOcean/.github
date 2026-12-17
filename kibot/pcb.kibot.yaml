@@ -1,5 +1,6 @@
 # Configurazione KiBot condivisa da tutte le schede PoliTOcean.
 # Una repo la usa se NON ha un suo hardware/config.kibot.yaml.
+# Niente GitHub Pages (piano Free, repo private): la BOM interattiva sta solo negli artifact.
 kibot:
   version: 1
 
@@ -37,9 +38,9 @@ outputs:
 
   - name: ibom
     type: ibom
-    dir: docs
+    dir: outputs/bom
     options:
-      output: "index.%x"
+      output: "%f-ibom.%x"
 
   - name: gerbers
     type: gerber

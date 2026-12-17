@@ -1,10 +1,9 @@
 name: Setup repo PCB (shared)
 
-# Fa da solo le impostazioni che il template non copia: topic `electronics`, GitHub Pages su main:/docs,
-# e controlla il nome della repo. E' idempotente: si puo' lanciare a ogni push.
+# Fa da solo le impostazioni che il template non copia (topic `electronics`) e controlla il nome della repo. E' idempotente: si puo' lanciare a ogni push.
 #
 # Serve il secret di organizzazione PCB_SETUP_TOKEN: fine-grained token (o GitHub App) sull'org PoliTOcean,
-# con permessi Repository → Administration: Read and write, Pages: Read and write, Metadata: Read.
+# con permessi Repository → Administration: Read and write, Metadata: Read.
 # Senza il secret il job non fallisce: scrive nel riepilogo cosa fare a mano.
 
 on:
@@ -36,7 +35,6 @@ jobs:
               echo "### ⚠️ Setup automatico non disponibile (manca PCB_SETUP_TOKEN)"
               echo "Fai a mano, una volta sola:"
               echo "1. Topic **electronics** (rotellina accanto ad *About*)"
-              echo "2. *Settings → Pages → Deploy from a branch → main → /docs*"
             } >> "$S"
             exit 0
           fi
@@ -51,17 +49,3 @@ jobs:
             echo "- ✅ Topic \`electronics\` presente" >> "$S"
           fi
 
-          # Repo pubblica: serve per Pages
-          if [ "$(gh api "repos/$REPO" --jq .private)" = "true" ]; then
-            echo "::warning::La repo e' privata: GitHub Pages (render e BOM online) non funziona. Rendila pubblica da Settings → General → Danger Zone."
-            echo "- ⚠️ Repo privata: niente sito con render e BOM" >> "$S"
-            exit 0
-          fi
-
-          # GitHub Pages su main:/docs
-          if gh api "repos/$REPO/pages" > /dev/null 2>&1; then
-            echo "- ✅ GitHub Pages attivo" >> "$S"
-          else
-            gh api -X POST "repos/$REPO/pages" -f 'source[branch]=main' -f 'source[path]=/docs' > /dev/null
-            echo "- ✅ Attivato GitHub Pages (main, /docs)" >> "$S"
-          fi

@@ -58,12 +58,6 @@ jobs:
           # Configurazione: quella della repo se esiste, altrimenti quella condivisa
           if [ -f hardware/config.kibot.yaml ]; then
             CFG=hardware/config.kibot.yaml
-            # Le repo create prima dell'interactive BOM non la generano: la aggiungiamo noi
-            if ! grep -q 'type: *ibom' "$CFG"; then
-              CFG=.politocean/kibot/repo-with-ibom.kibot.yaml
-              cp hardware/config.kibot.yaml "$CFG"
-              printf '\n  - name: ibom\n    type: ibom\n    dir: docs\n    options:\n      output: "index.%%x"\n' >> "$CFG"
-            fi
           else
             CFG=.politocean/kibot/pcb.kibot.yaml
           fi
@@ -98,21 +92,16 @@ jobs:
           name: pcb-outputs
           path: |
             outputs/
-            docs/
+            docs/img/
 
       - name: Riepilogo
         if: steps.prj.outputs.found == 'true'
         run: |
-          OWNER="${GITHUB_REPOSITORY_OWNER,,}"; REPO="${GITHUB_REPOSITORY#*/}"
           {
             echo "### 📦 Risultati"
             echo ""
-            echo "- **Gerber, forature, PDF dello schema, render e BOM**: in fondo a questa pagina, sezione *Artifacts* → \`pcb-outputs\`."
-            if [ "${{ github.event_name }}" = "pull_request" ]; then
-              echo "- In una PR il sito **non** viene aggiornato: per controllare render e BOM scarica \`pcb-outputs\` e apri \`docs/index.html\`."
-            else
-              echo "- **Render e BOM interattiva online**: https://$OWNER.github.io/$REPO/ (si aggiorna entro qualche minuto)."
-            fi
+            echo "- **Gerber, forature, PDF dello schema, render e BOM interattiva**: in fondo a questa pagina, sezione *Artifacts* → \`pcb-outputs\`."
+            echo "- BOM interattiva: scompatta \`pcb-outputs\` e apri \`outputs/bom/*-ibom.html\` nel browser."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Aggiorna README e render

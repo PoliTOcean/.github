@@ -17,14 +17,14 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 APPLY=false; [ "${1:-}" = "--apply" ] && APPLY=true
 WORK="$(mktemp -d)"
 
-# Le config "di serie" usate finora (con e senza interactive BOM): se coincidono, si possono togliere
+# Le config "di serie" (attuale e versioni vecchie in kibot/legacy/): se coincidono, si possono togliere
 normalize() { grep -v '^\s*#' "$1" | sed 's/[[:space:]]*#.*$//; s/[[:space:]]*$//' | grep -v '^$'; }
 is_stock_config() {
-  local f="$1" stock
-  stock="$(normalize "$HERE/../kibot/pcb.kibot.yaml")"
-  [ "$(normalize "$f")" = "$stock" ] && return 0
-  # versione senza il blocco ibom
-  [ "$(normalize "$f")" = "$(echo "$stock" | awk '/- name: ibom/{skip=5} skip>0{skip--; next} {print}')" ]
+  local f="$1" g
+  for g in "$HERE"/../kibot/pcb.kibot.yaml "$HERE"/../kibot/legacy/*.yaml; do
+    [ "$(normalize "$f")" = "$(normalize "$g")" ] && return 0
+  done
+  return 1
 }
 
 REPOS=$(gh search repos --owner "$ORG" --topic electronics --limit 200 --json name --jq '.[].name' | grep -E '_pcb$' || true)
@@ -44,8 +44,12 @@ for R in $REPOS; do
       git rm -q hardware/config.kibot.yaml
       NOTES="$NOTES"$'\n'"- Tolto \`hardware/config.kibot.yaml\`: era identico a quello del template, ora si usa la config condivisa."
     else
-      NOTES="$NOTES"$'\n'"- \`hardware/config.kibot.yaml\` e' personalizzato: resta com'e' (se manca, l'interactive BOM viene aggiunta in automatico)."
+      NOTES="$NOTES"$'\n'"- \`hardware/config.kibot.yaml\` e' personalizzato: resta com'e'."
     fi
+  fi
+  if [ -f docs/index.html ]; then
+    git rm -q docs/index.html
+    NOTES="$NOTES"$'\n'"- Tolto \`docs/index.html\` (vecchia BOM per Pages): ora la BOM interattiva e' negli artifact."
   fi
   [ -f hardware/lib/local/.gitkeep ] || { mkdir -p hardware/lib/local; touch hardware/lib/local/.gitkeep; }
   git add -A

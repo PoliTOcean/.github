@@ -12,7 +12,7 @@ Questa guida accompagna la presentazione *GitHub per l'elettronica* e parte da z
 >
 > **Contatto per accessi e problemi con le Action:** Davide Colabella (admin GitHub di PoliTOcean).
 
-> **Cosa fa il bot da solo (non devi farlo tu):** al primo push aggiunge il topic `electronics`, attiva GitHub Pages,
+> **Cosa fa il bot da solo (non devi farlo tu):** al primo push aggiunge il topic `electronics`,
 > compila il nome della repo nel README; a ogni pull request **controlla la scheda** e, se trova un problema,
 > ti scrive in italiano cosa sistemare; dopo ogni merge genera render, BOM e file di produzione.
 
@@ -92,16 +92,18 @@ Si parte **sempre** da `template_electronics`: contiene la struttura e il colleg
    - **Owner:** `PoliTOcean` (non il tuo account!). Se non compare, manca il permesso: vedi A3.4.
    - **Repository name:** `<rov>_<componente>_pcb`, es. `nereo_power_pcb`, `nereo_FC_pcb`. Se sbagli formato, il bot te lo segnala.
    - **Description:** una riga, es. *Scheda di potenza di Nereo*.
-   - **Visibility:** **Public** (serve per il sito con render e BOM).
+   - **Visibility:** **Private**.
 3. **Create repository**.
 
 ### B2. Controlla che il bot abbia fatto il setup
 
 1. Apri il tab **Actions** della repo: c'è una run *PCB outputs* partita da sola. Aspetta che finisca (1 minuto).
-2. Cliccala e guarda il **riepilogo (Summary)**: deve dire ✅ *topic electronics* e ✅ *GitHub Pages*.
-3. Se il riepilogo dice ⚠️ *Setup automatico non disponibile*, fai a mano i due passi che elenca e avvisa Davide Colabella.
+2. Cliccala e guarda il **riepilogo (Summary)**: deve dire ✅ *topic electronics*.
+3. Se il riepilogo dice ⚠️ *Setup automatico non disponibile*, aggiungi il topic a mano come indicato e avvisa Davide Colabella.
 
-> Non serve più toccare *Settings → Actions* né aggiungere topic e Pages a mano: lo fa il bot, e lo rifà se qualcuno li toglie.
+> Non serve più toccare *Settings* né aggiungere il topic a mano: lo fa il bot, e lo rifà se qualcuno lo toglie.
+>
+> **Niente GitHub Pages:** con il piano Free dell'organizzazione le repo private non possono averlo. Render nel README, BOM interattiva negli artifact.
 
 ### B3. Clona la repo sul tuo computer
 
@@ -118,16 +120,16 @@ Si parte **sempre** da `template_electronics`: contiene la struttura e il colleg
 5. Aspetta il controllo dell'Action:
    - **verde ✅** → **Merge pull request**;
    - **rosso ❌** → **Details**: in cima alla pagina il riepilogo dice cosa sistemare (vedi Parte F).
-6. Dopo il merge il bot genera render e BOM e li salva su `main`, e compila il nome della repo nel README.
+6. Dopo il merge il bot genera i render e li salva su `main`, e compila il nome della repo nel README.
 7. In GitHub Desktop passa a `main` e fai **Fetch origin / Pull origin**.
 8. Apri il `README.md` della repo su GitHub (✏️ in alto a destra): scrivi descrizione e link al firmware, cancella il riquadro iniziale. Puoi farlo anche dal browser, con una PR.
 
 ### ✅ Controllo di fine Parte B
 
-- [ ] Repo in PoliTOcean con nome `<rov>_<componente>_pcb`, **Public**
-- [ ] Riepilogo della prima run: topic e Pages ✅
+- [ ] Repo in PoliTOcean con nome `<rov>_<componente>_pcb`, **Private**
+- [ ] Riepilogo della prima run: topic ✅
 - [ ] Prima PR con Action verde e merge fatto
-- [ ] Render e BOM visibili su `https://politocean.github.io/<nome-repo>/`
+- [ ] Render visibili nel README, BOM interattiva negli artifact della run
 - [ ] README con descrizione e firmware, riquadro iniziale cancellato
 
 ---
@@ -212,7 +214,7 @@ Ripeti **B1–B3** (Giro 1: `sandbox_<tuonome>_pcb`; Giro 2: nome definitivo).
 2. **Rosso ❌:** **Details** → in cima c'è il riepilogo *Controlli della scheda* con l'elenco di cosa sistemare, file per file. Se il riepilogo è vuoto, l'errore è nella generazione: clicca lo step rosso e leggi le ultime righe del log.
 3. **Verde ✅** (anche con avvisi ⚠️): **Details → Summary**, in fondo alla pagina **Artifacts → `pcb-outputs`**. Scaricalo, scompattalo e controlla:
    - `docs/img/3d.png`: tutti i modelli 3D presenti;
-   - `docs/index.html` (BOM interattiva): valori e quantità giusti.
+   - `outputs/bom/<progetto>-ibom.html` (BOM interattiva, si apre nel browser): valori e quantità giusti.
 4. Correggi, nuovo commit sullo stesso branch, **Push origin**: l'Action riparte da sola.
 5. Tutto verde e corretto: **Merge pull request**.
 
@@ -268,8 +270,8 @@ Ripeti **B1–B3** (Giro 1: `sandbox_<tuonome>_pcb`; Giro 2: nome definitivo).
 | Cosa | Dove | Note |
 | --- | --- | --- |
 | **Stato del lavoro** | Tab **Actions** | Verde = ok, rossa = apri il riepilogo |
-| **Render e BOM interattiva** | `https://politocean.github.io/<nome-repo>/` | Da chiunque, anche da telefono |
-| **Render nel README** | Pagina principale della repo | Aggiornati dal bot dopo ogni merge |
+| **Render** | Pagina principale della repo (README) | Aggiornati dal bot dopo ogni merge |
+| **BOM interattiva** | Run dell'Action → **Artifacts → `pcb-outputs`** → `outputs/bom/*-ibom.html` | File HTML: si apre nel browser, anche offline |
 | **Gerber, forature, PDF schema** | Run dell'Action → **Artifacts → `pcb-outputs`** | Cartella `outputs/gerbers`, zip pronto per il produttore |
 | **Versione da ordinare** | **Releases → Draft a new release** | Crea un tag (es. `v1.0`) |
 
@@ -306,9 +308,9 @@ Quasi sempre il **riepilogo della run** (Actions → run → Summary) dice già 
 
 ### Nuova repo (scheda nuova o migrata)
 
-- [ ] *Use this template* da `template_electronics`, owner **PoliTOcean**, **Public**
+- [ ] *Use this template* da `template_electronics`, owner **PoliTOcean**, **Private**
 - [ ] Nome `<rov>_<componente>_pcb`
-- [ ] Prima run: topic e Pages ✅ nel riepilogo
+- [ ] Prima run: topic ✅ nel riepilogo
 - [ ] Clonata con GitHub Desktop, fuori da Dropbox
 - [ ] Un solo progetto, direttamente in `hardware/`, percorsi con `${KIPRJMOD}`
 - [ ] Prima PR con **Action verde**, render completo, BOM corretta
