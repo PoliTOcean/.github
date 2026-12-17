@@ -50,3 +50,9 @@ outputs:
   - name: drill
     type: excellon
     dir: outputs/gerbers
+
+  - name: step
+    type: step
+    dir: outputs/3d
+    options:
+      output: '%f.%x'

@@ -273,6 +273,7 @@ Ripeti **B1–B3** (Giro 1: `sandbox_<tuonome>_pcb`; Giro 2: nome definitivo).
 | **Render** | Pagina principale della repo (README) | Aggiornati dal bot dopo ogni merge |
 | **BOM interattiva** | Run dell'Action → **Artifacts → `pcb-outputs`** → `outputs/bom/*-ibom.html` | File HTML: si apre nel browser, anche offline |
 | **Gerber, forature, PDF schema** | Run dell'Action → **Artifacts → `pcb-outputs`** | Cartella `outputs/gerbers`, zip pronto per il produttore |
+| **Modello 3D STEP** (per la meccanica) | Run dell'Action → **Artifacts → `pcb-outputs`** → `outputs/3d/` | Da importare in CAD meccanico (SolidWorks, Fusion, FreeCAD…) |
 | **Versione da ordinare** | **Releases → Draft a new release** | Crea un tag (es. `v1.0`) |
 
 **Tutte le schede del team:** cerca su GitHub `org:PoliTOcean topic:electronics`.

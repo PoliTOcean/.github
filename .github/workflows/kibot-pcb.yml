@@ -100,7 +100,7 @@ jobs:
           {
             echo "### 📦 Risultati"
             echo ""
-            echo "- **Gerber, forature, PDF dello schema, render e BOM interattiva**: in fondo a questa pagina, sezione *Artifacts* → \`pcb-outputs\`."
+            echo "- **Gerber, forature, PDF dello schema, modello 3D STEP, render e BOM interattiva**: in fondo a questa pagina, sezione *Artifacts* → \`pcb-outputs\`."
             echo "- BOM interattiva: scompatta \`pcb-outputs\` e apri \`outputs/bom/*-ibom.html\` nel browser."
           } >> "$GITHUB_STEP_SUMMARY"
 
