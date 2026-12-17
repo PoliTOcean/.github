@@ -192,14 +192,12 @@ Questi invece non vanno copiati. Se finiscono nella PR, il bot la blocca e ti di
 
 Qui si sbaglia più spesso, quindi vai con calma.
 
-1. Per i componenti comuni (connettori, regolatori, MCU…) usa quelli della libreria condivisa.
-2. I componenti usati solo da questa scheda vanno in `hardware/lib/local/`.
+1. Usa i simboli e i footprint delle librerie standard di KiCad quando ci sono.
+2. Tutto il resto (simboli, footprint e modelli 3D fatti a mano o scaricati) va in `hardware/lib/local/`. Simboli copiati da librerie installate sul tuo PC, come `PoliTOcean`, vanno copiati anche loro lì: sul PC di un altro quella libreria non c'è.
 3. In KiCad apri **Preferences → Manage Symbol Libraries** e **Preferences → Manage Footprint Libraries**, scheda **Project Specific Libraries**. Ogni percorso deve iniziare con `${KIPRJMOD}`, per esempio `${KIPRJMOD}/lib/local/scheda.kicad_sym`. Percorsi come `C:\Users\…` o cartelle Dropbox esistono solo sul tuo PC: il bot li riconosce e blocca la PR.
 4. Controlla i modelli 3D: nel PCB apri le proprietà di un footprint, scheda **3D Models**. Vanno bene solo percorsi `${KIPRJMOD}/…` o quelli delle librerie di KiCad (`${KICAD10_3DMODEL_DIR}/…`). Per ogni modello che non trova, il bot ti avvisa.
 5. Se hai cambiato librerie, aggiorna i componenti con **Tools → Update Symbols from Library** nello schematico e **Tools → Update Footprints from Library** nel PCB.
 6. Rilancia ERC e DRC e confronta con gli errori che avevi segnato in C2.
-
-> Se un componente comune manca nella libreria condivisa, non copiarlo in `lib/local` per fare prima. Segnalalo e aggiungilo alla libreria con una PR.
 
 ### C7. Commit, push e pull request
 
@@ -320,5 +318,5 @@ Se non riesci a risolvere, manda a Davide Colabella il link alla run e uno scree
 3. Mai push diretti su `main`.
 4. Merge solo con l'Action verde.
 5. Tutti su KiCad 10.
-6. Modelli 3D e librerie stanno nella repo o nella libreria condivisa, sempre con `${KIPRJMOD}`.
+6. Modelli 3D e librerie stanno nella repo, in `hardware/lib/local/`, sempre con `${KIPRJMOD}`.
 7. Se l'Action è rossa, leggi il riepilogo: c'è scritto cosa fare.
