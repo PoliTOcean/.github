@@ -136,7 +136,7 @@ jobs:
           REPO="${GITHUB_REPOSITORY#*/}"
           # Compila da solo i segnaposto del README del template (NOME_REPO_FIRMWARE resta a mano)
           if [ -f README.md ]; then
-            sed -i "s/NOME_REPO\b/$REPO/g; s/NOME_PROGETTO/${{ steps.prj.outputs.name }}/g" README.md
+            sed -i "/^>/!{s/NOME_REPO\b/$REPO/g; s/NOME_PROGETTO/${{ steps.prj.outputs.name }}/g}" README.md
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
