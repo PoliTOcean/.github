@@ -14,12 +14,14 @@ on:
         default: main
 
 jobs:
-  kibot:
+  prepare:
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.prj.outputs.matrix }}
+      found: ${{ steps.prj.outputs.found }}
     steps:
       - uses: actions/checkout@v5
         with:
-          submodules: recursive
           fetch-depth: 0
 
       - name: Scarica strumenti condivisi
@@ -47,21 +49,66 @@ jobs:
             python3 .politocean/scripts/check_pcb.py
           fi
 
-      - name: Trova il progetto KiCad
+      # Un progetto in hardware/, oppure varianti della stessa scheda in hardware/<variante>/
+      - name: Trova i progetti KiCad
         id: prj
         run: |
-          PRO=$(ls hardware/*.kicad_pro 2>/dev/null | head -n1 || true)
-          if [ -z "$PRO" ]; then
+          PROS=$(ls hardware/*.kicad_pro 2>/dev/null | head -n1 || true)
+          if [ -z "$PROS" ]; then
+            PROS=$(ls hardware/*/*.kicad_pro 2>/dev/null | grep -v '^hardware/lib/' || true)
+          fi
+          if [ -z "$PROS" ]; then
             echo "::notice::Nessun progetto KiCad in hardware/: niente da generare."
             echo "### ℹ️ Nessun progetto KiCad in \`hardware/\`" >> "$GITHUB_STEP_SUMMARY"
             echo "found=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          BASE="${PRO%.kicad_pro}"
           echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "$PROS" | python3 -c '
+          import json, os, sys
+          pros = [l for l in sys.stdin.read().split() if l]
+          out = []
+          for p in pros:
+              d = os.path.dirname(p)
+              variant = "" if d == "hardware" else os.path.basename(d)
+              out.append({"pro": p, "variant": variant, "label": variant or os.path.basename(p)[:-len(".kicad_pro")]})
+          print("matrix=" + json.dumps({"include": out}))
+          ' >> "$GITHUB_OUTPUT"
+          echo "Progetti: $PROS"
+
+  kibot:
+    needs: prepare
+    if: needs.prepare.outputs.found == 'true'
+    runs-on: ubuntu-latest
+    name: kibot (${{ matrix.label }})
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Scarica strumenti condivisi
+        uses: actions/checkout@v5
+        with:
+          repository: PoliTOcean/.github
+          ref: ${{ inputs.tools_ref }}
+          path: .politocean
+
+      - name: Prepara il progetto
+        id: prj
+        run: |
+          PRO="${{ matrix.pro }}"
+          BASE="${PRO%.kicad_pro}"
+          V="${{ matrix.variant }}"
           echo "name=$(basename "$BASE")" >> "$GITHUB_OUTPUT"
           echo "board=$BASE.kicad_pcb" >> "$GITHUB_OUTPUT"
           echo "schema=$BASE.kicad_sch" >> "$GITHUB_OUTPUT"
+          # Dove finiscono i file: docs/img e outputs/, con una sottocartella per variante
+          echo "img=docs/img${V:+/$V}" >> "$GITHUB_OUTPUT"
+          echo "out=outputs${V:+/$V}" >> "$GITHUB_OUTPUT"
+          echo "artifact=pcb-outputs${V:+-$V}" >> "$GITHUB_OUTPUT"
           # KiCad 10 a volte scrive un UUID tutto a zero per il foglio principale: KiBot non lo accetta
           ROOT=$(grep -m1 -o '(uuid "[^"]*"' "$BASE.kicad_sch" | cut -d'"' -f2 || true)
           if [ -n "$ROOT" ]; then
@@ -69,80 +116,108 @@ jobs:
           fi
 
           # Configurazione: quella della repo se esiste, altrimenti quella condivisa
-          if [ -f hardware/config.kibot.yaml ]; then
+          if [ -f "$(dirname "$PRO")/config.kibot.yaml" ]; then
+            CFG="$(dirname "$PRO")/config.kibot.yaml"
+          elif [ -f hardware/config.kibot.yaml ]; then
             CFG=hardware/config.kibot.yaml
           else
             CFG=.politocean/kibot/pcb.kibot.yaml
           fi
           # PCB ancora senza componenti (scheda in fase di schema): solo il PDF dello schema
           if [ ! -f "$BASE.kicad_pcb" ] || ! grep -q '^[[:space:]]*(footprint "' "$BASE.kicad_pcb"; then
-            echo "::notice::Il PCB non ha ancora componenti: genero solo il PDF dello schema."
-            echo "### ℹ️ PCB senza componenti: genero solo il PDF dello schema" >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::${V:+[$V] }Il PCB non ha ancora componenti: genero solo il PDF dello schema."
+            echo "### ℹ️ ${V:+$V: }PCB senza componenti: genero solo il PDF dello schema" >> "$GITHUB_STEP_SUMMARY"
             CFG=.politocean/kibot/sch-only.kibot.yaml
           fi
           echo "Configurazione KiBot: $CFG"
           echo "config=$CFG" >> "$GITHUB_OUTPUT"
 
       - uses: INTI-CMNB/KiBot@v2_k10
-        if: steps.prj.outputs.found == 'true'
         with:
           config: ${{ steps.prj.outputs.config }}
-          dir: .
+          dir: .kibot-out
           board: ${{ steps.prj.outputs.board }}
           schema: ${{ steps.prj.outputs.schema }}
 
-      - name: Nomi fissi per i render
-        if: steps.prj.outputs.found == 'true'
+      - name: Sistema i file generati
         run: |
+          IMG="${{ steps.prj.outputs.img }}"; OUT="${{ steps.prj.outputs.out }}"; N="${{ steps.prj.outputs.name }}"
+          sudo chown -R "$(id -u)" .kibot-out 2>/dev/null || true
+          mkdir -p "$IMG" "$OUT"
+          if [ -d .kibot-out/docs/img ]; then cp -r .kibot-out/docs/img/. "$IMG/"; fi
+          if [ -d .kibot-out/outputs ]; then cp -r .kibot-out/outputs/. "$OUT/"; fi
           # Copie con nome fisso (top/bottom/3d.png): il README non dipende dal nome del progetto
-          N="${{ steps.prj.outputs.name }}"
           for v in top bottom 3d; do
-            if [ -f "docs/img/$N-$v.png" ]; then cp "docs/img/$N-$v.png" "docs/img/$v.png"; fi
-          done
-          # Se il progetto e' stato rinominato, togli i render col nome vecchio
-          for f in docs/img/*-top.png docs/img/*-bottom.png docs/img/*-3d.png; do
-            [ -e "$f" ] || continue
-            case "$(basename "$f")" in "$N"-*) ;; *) rm -f "$f" ;; esac
+            if [ -f "$IMG/$N-$v.png" ]; then cp "$IMG/$N-$v.png" "$IMG/$v.png"; fi
           done
 
       - uses: actions/upload-artifact@v6
-        if: steps.prj.outputs.found == 'true'
         with:
-          name: pcb-outputs
+          name: ${{ steps.prj.outputs.artifact }}
           path: |
-            outputs/
-            docs/img/
+            ${{ steps.prj.outputs.out }}/
+            ${{ steps.prj.outputs.img }}/
+          if-no-files-found: ignore
 
       - name: Riepilogo
-        if: steps.prj.outputs.found == 'true'
         run: |
+          IMG="${{ steps.prj.outputs.img }}"; OUT="${{ steps.prj.outputs.out }}"; A="${{ steps.prj.outputs.artifact }}"
           {
-            echo "### 📦 Risultati"
+            echo "### 📦 Risultati${{ matrix.variant && format(' — variante {0}', matrix.variant) || '' }}"
             echo ""
-            echo "- **Gerber, forature, PDF dello schema, modello 3D STEP, render e BOM interattiva**: in fondo a questa pagina, sezione *Artifacts* → \`pcb-outputs\`."
-            echo "- BOM interattiva: scompatta \`pcb-outputs\` e apri \`outputs/bom/*-ibom.html\` nel browser."
+            echo "- **Gerber, forature, PDF dello schema, modello 3D STEP, render e BOM interattiva**: in fondo a questa pagina, sezione *Artifacts* → \`$A\`."
+            echo "- BOM interattiva: scompatta \`$A\` e apri \`$OUT/bom/*-ibom.html\` nel browser."
             echo ""
-            echo "<details><summary>File in <code>pcb-outputs</code></summary>"
+            echo "<details><summary>File in <code>$A</code></summary>"
             echo ""
-            find outputs docs/img -type f | sort | sed 's/^/- /'
+            find "$OUT" "$IMG" -maxdepth 3 -type f | sort | sed 's/^/- /'
             echo "</details>"
           } >> "$GITHUB_STEP_SUMMARY"
-          FILES=$(find outputs docs/img -type f | sort | tr '\n' ' ')
-          echo "::notice title=File generati::$FILES"
+          echo "::notice title=File generati (${{ matrix.label }})::$(find "$OUT" "$IMG" -maxdepth 3 -type f | sort | tr '\n' ' ')"
           # Avvisa se manca qualcosa che dovrebbe esserci con la config condivisa
-          for want in outputs/gerbers outputs/pdf outputs/3d outputs/bom; do
-            if [ "${{ steps.prj.outputs.config }}" = ".politocean/kibot/pcb.kibot.yaml" ] && [ -z "$(ls -A "$want" 2>/dev/null)" ]; then
-              echo "::warning::Manca $want negli output: controlla il log di KiBot."
-            fi
-          done
+          if [ "${{ steps.prj.outputs.config }}" = ".politocean/kibot/pcb.kibot.yaml" ]; then
+            for want in gerbers pdf 3d bom; do
+              if [ -z "$(ls -A "$OUT/$want" 2>/dev/null)" ]; then
+                echo "::warning::Manca $OUT/$want negli output: controlla il log di KiBot."
+              fi
+            done
+          fi
+
+  publish:
+    needs: [prepare, kibot]
+    if: needs.prepare.outputs.found == 'true' && github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Togli i render vecchi
+        run: |
+          # docs/img lo gestisce il bot: tolgo i render generati prima, poi rimetto quelli nuovi
+          find docs/img -type f \( -name '*-top.png' -o -name '*-bottom.png' -o -name '*-3d.png' \
+            -o -name top.png -o -name bottom.png -o -name 3d.png \) -delete 2>/dev/null || true
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: pcb-outputs*
+          merge-multiple: true
 
       - name: Aggiorna README e render
-        if: steps.prj.outputs.found == 'true' && github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+        env:
+          MATRIX: ${{ needs.prepare.outputs.matrix }}
         run: |
+          rm -rf outputs
           REPO="${GITHUB_REPOSITORY#*/}"
+          FIRST=$(echo "$MATRIX" | python3 -c 'import json,sys; m=json.load(sys.stdin)["include"][0]; print(m["variant"]); print(m["pro"].rsplit("/",1)[1][:-len(".kicad_pro")])')
+          V=$(echo "$FIRST" | sed -n 1p); N=$(echo "$FIRST" | sed -n 2p)
+          # Con le varianti, i render in docs/img/ (quelli del README) sono della prima variante
+          if [ -n "$V" ]; then
+            for v in top bottom 3d; do
+              if [ -f "docs/img/$V/$v.png" ]; then cp "docs/img/$V/$v.png" "docs/img/$v.png"; fi
+            done
+          fi
           # Compila da solo i segnaposto del README del template (NOME_REPO_FIRMWARE resta a mano)
           if [ -f README.md ]; then
-            sed -i "/^>/!{s/NOME_REPO\b/$REPO/g; s/NOME_PROGETTO/${{ steps.prj.outputs.name }}/g}" README.md
+            sed -i "/^>/!{s/NOME_REPO\b/$REPO/g; s/NOME_PROGETTO/$N/g}" README.md
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

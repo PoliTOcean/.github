@@ -28,16 +28,38 @@ def git(*args):
 
 tracked = [l for l in git("ls-files").splitlines() if l]
 
-# 1. Progetto KiCad: uno solo, dentro hardware/
+# 1. Progetti KiCad. Due layout ammessi:
+#    - un progetto solo, direttamente in hardware/
+#    - varianti della stessa scheda: un progetto per sottocartella, hardware/<variante>/
 pros = [f for f in tracked if f.endswith(".kicad_pro")]
-in_hw = [f for f in pros if f.startswith("hardware/") and f.count("/") == 1]
-outside = [f for f in pros if f not in in_hw]
-for f in outside:
+top = [f for f in pros if f.startswith("hardware/") and f.count("/") == 1]
+sub = [f for f in pros if f.startswith("hardware/") and f.count("/") == 2 and not f.startswith("hardware/lib/")]
+if top:
+    projects = top
+    misplaced = [f for f in pros if f not in top]
+else:
+    projects = sub
+    misplaced = [f for f in pros if f not in sub]
+for f in misplaced:
     err("Progetto KiCad fuori posto: va messo direttamente dentro hardware/ "
-        "(non in una sottocartella, non nella radice).", f)
-if len(in_hw) > 1:
-    err("In hardware/ ci sono piu' progetti KiCad (" + ", ".join(in_hw) +
-        "). Ne serve uno solo: cancella le copie vecchie.")
+        "(oppure, per le varianti della stessa scheda, in hardware/<variante>/).", f)
+if len(top) > 1:
+    err("In hardware/ ci sono piu' progetti KiCad (" + ", ".join(top) +
+        "). Ne serve uno solo: cancella le copie vecchie. Se sono varianti della stessa scheda, "
+        "mettile ciascuna in una sottocartella hardware/<variante>/.")
+by_dir = {}
+for f in sub if not top else []:
+    by_dir.setdefault(os.path.dirname(f), []).append(f)
+for d, fs in by_dir.items():
+    if len(fs) > 1:
+        err(f"In {d}/ ci sono piu' progetti KiCad (" + ", ".join(fs) + "). Ne serve uno per cartella.")
+proj_dirs = sorted({os.path.dirname(f) for f in projects})
+
+
+def resolve(uri, prjdir):
+    """Percorso nella repo di un URI con ${KIPRJMOD}, relativo alla cartella del progetto."""
+    return Path(os.path.normpath(os.path.join(prjdir, uri.replace("${KIPRJMOD}", "", 1).lstrip("/"))))
+
 
 # 2. File che non devono stare nella repo
 FORBIDDEN = [
@@ -61,7 +83,8 @@ for f in tracked:
 # 3. Percorsi delle librerie
 ABS = re.compile(r'([A-Za-z]:[\\/]|^/|/Users/|/home/|Dropbox|OneDrive|Google Drive)')
 OK_VAR = re.compile(r'^\$\{(KIPRJMOD|KICAD\d*_[A-Z0-9_]+)\}')
-for table in ("hardware/sym-lib-table", "hardware/fp-lib-table"):
+tables = [(d + "/" + t, d) for d in (proj_dirs or ["hardware"]) for t in ("sym-lib-table", "fp-lib-table")]
+for table, prjdir in tables:
     if table not in tracked:
         continue
     for m in re.finditer(r'\(name "([^"]*)"\).*?\(uri "([^"]*)"\)', Path(table).read_text(errors="ignore")):
@@ -70,13 +93,13 @@ for table in ("hardware/sym-lib-table", "hardware/fp-lib-table"):
             err(f"La libreria '{name}' usa il percorso '{uri}', che esiste solo sul PC di chi l'ha aggiunta. "
                 "Deve iniziare con ${KIPRJMOD}/ (es. ${KIPRJMOD}/lib/local/...).", table)
         elif uri.startswith("${KIPRJMOD}"):
-            p = Path("hardware") / uri.replace("${KIPRJMOD}/", "", 1)
+            p = resolve(uri, prjdir)
             if not p.exists():
                 err(f"La libreria '{name}' punta a '{uri}', ma il file non e' nella repo. "
                     "Copialo in hardware/lib/local/ (se e' la libreria condivisa: submodule non scaricato).", table)
 
 # 4. Modelli 3D e versione KiCad nel PCB
-for pro in in_hw[:1]:
+for pro in projects:
     pcb = Path(pro[:-len(".kicad_pro")] + ".kicad_pcb")
     sch = Path(pro[:-len(".kicad_pro")] + ".kicad_sch")
     if not pcb.exists():
@@ -99,7 +122,7 @@ for pro in in_hw[:1]:
             warn(f"Modello 3D indicato solo col nome del file: '{model}'. Mettilo in hardware/lib/local/ "
                  "e usa ${KIPRJMOD}/lib/local/...; altrimenti manca nel render e nello STEP.", str(pcb))
         elif model.startswith("${KIPRJMOD}"):
-            p = Path("hardware") / model.replace("${KIPRJMOD}/", "", 1)
+            p = resolve(model, os.path.dirname(pro))
             if not p.exists() and model not in missing:
                 missing.add(model)
                 warn(f"Modello 3D non trovato nella repo: '{model}'. Il componente mancherà nel render 3D.", str(pcb))
