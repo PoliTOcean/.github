@@ -1,0 +1,13 @@
+# Configurazione usata quando il PCB non ha ancora componenti (scheda in fase di schema):
+# genera solo il PDF dello schema.
+kibot:
+  version: 1
+
+preflight:
+  erc: false
+  drc: false
+
+outputs:
+  - name: schematic_pdf
+    type: pdf_sch_print
+    dir: outputs/pdf

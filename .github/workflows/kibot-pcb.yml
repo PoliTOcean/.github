@@ -74,6 +74,12 @@ jobs:
           else
             CFG=.politocean/kibot/pcb.kibot.yaml
           fi
+          # PCB ancora senza componenti (scheda in fase di schema): solo il PDF dello schema
+          if [ ! -f "$BASE.kicad_pcb" ] || ! grep -q '^[[:space:]]*(footprint "' "$BASE.kicad_pcb"; then
+            echo "::notice::Il PCB non ha ancora componenti: genero solo il PDF dello schema."
+            echo "### ℹ️ PCB senza componenti: genero solo il PDF dello schema" >> "$GITHUB_STEP_SUMMARY"
+            CFG=.politocean/kibot/sch-only.kibot.yaml
+          fi
           echo "Configurazione KiBot: $CFG"
           echo "config=$CFG" >> "$GITHUB_OUTPUT"
 
