@@ -12,6 +12,14 @@ Profilo dell'organizzazione (`profile/`) e strumenti condivisi dalle repo PCB.
 | `scripts/port-pcb-repos.sh` | Apre una PR di aggiornamento in ogni repo `*_pcb` con topic `electronics` |
 | `guide/github-per-elettronica.md` | Tutorial per la sezione elettronica |
 
+Il workflow ha tre job:
+
+1. `prepare`: controlli e ricerca dei progetti;
+2. `kibot`: uno per progetto;
+3. `publish`: salva i render su main.
+
+Una repo può avere un progetto in `hardware/`, oppure più varianti della stessa scheda, una per cartella `hardware/<variante>/`, come in `nereo_hub_pcb`. Per ogni variante il workflow genera i render in `docs/img/<variante>/`, i file di produzione in `outputs/<variante>/` e l'artifact `pcb-outputs-<variante>`. La BOM interattiva (iBoM) gira in un passaggio a parte: se fallisce, la run mostra un avviso e resta comunque la BOM HTML semplice.
+
 ## Per l'admin
 
 ### Una volta sola
