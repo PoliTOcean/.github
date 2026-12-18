@@ -113,6 +113,8 @@ Puoi andare avanti con B3 senza aspettare.
 
 1. Clicca **Current Branch → New Branch**, chiamalo `feature/progetto-iniziale` e clicca **Create Branch**.
 2. Crea il progetto KiCad direttamente dentro `hardware/`, non in una sottocartella. Il nome del file è libero, per esempio `power.kicad_pro`.
+
+   Unica eccezione: le varianti della stessa scheda (per esempio la versione USB e quella Ethernet). In quel caso ogni variante ha la sua cartella, `hardware/<variante>/`, con dentro il suo progetto, e la libreria resta una sola in `hardware/lib/local/` (nelle tabelle delle librerie diventa `${KIPRJMOD}/../lib/local/...`). Il bot fa render e file di produzione per ogni variante; nel README finiscono quelli della prima in ordine alfabetico.
 3. Metti le librerie usate solo da questa scheda in `hardware/lib/local/`, con percorsi che iniziano con `${KIPRJMOD}` (vedi C6).
 4. In GitHub Desktop scrivi un messaggio nel campo **Summary** (per esempio *Progetto iniziale della scheda power*) e clicca **Commit to feature/progetto-iniziale**. Poi **Publish branch**, **Create Pull Request** e, nel browser, **Create pull request**.
 5. Aspetta che finisca il controllo dell'Action, in fondo alla PR:
@@ -210,7 +212,7 @@ Qui si sbaglia più spesso, quindi vai con calma.
 2. Se è rosso, clicca **Details**. In cima c'è il riepilogo *Controlli della scheda*, con l'elenco di cosa sistemare file per file. Se il riepilogo non elenca niente, l'errore è nella generazione dei file: clicca lo step rosso e leggi le ultime righe del log.
 3. Se è verde, anche con qualche avviso ⚠️, apri **Details → Summary** e in fondo alla pagina scarica `pcb-outputs` dalla sezione **Artifacts**. Scompattalo e controlla:
    - in `docs/img/3d.png` che ci siano tutti i modelli 3D;
-   - in `outputs/bom/<progetto>-ibom.html`, che si apre nel browser, che valori e quantità siano giusti.
+   - in `outputs/bom/<progetto>-ibom.html`, che si apre nel browser, che valori e quantità siano giusti. Se quel file manca (su alcune schede iBoM non riesce a generarlo, e la run lo segnala con un avviso), usa `outputs/bom/<progetto>-bom.html`.
 4. Se devi correggere qualcosa, fai un nuovo commit sullo stesso branch e **Push origin**: l'Action riparte da sola.
 5. Quando è tutto verde e corretto, clicca **Merge pull request**.
 
@@ -264,7 +266,8 @@ Lavorate uno alla volta sullo stesso `.kicad_pcb`. Git non sa unire due versioni
 | --- | --- | --- |
 | Stato del lavoro | Tab **Actions** | Una riga per run. Se è rossa, apri il riepilogo |
 | Render | Pagina principale della repo (README) | Il bot li aggiorna dopo ogni merge |
-| BOM interattiva | Run dell'Action → **Artifacts** → `pcb-outputs` → `outputs/bom/*-ibom.html` | È un file HTML: si apre nel browser, anche offline |
+| BOM interattiva | Run dell'Action → **Artifacts** → `pcb-outputs` → `outputs/bom/*-ibom.html` | È un file HTML: si apre nel browser, anche offline. Accanto c'è anche `*-bom.html`, una tabella semplice |
+| Varianti | Artifact `pcb-outputs-<variante>`, render in `docs/img/<variante>/` | Solo per le repo con più varianti della stessa scheda |
 | Gerber, forature, PDF dello schema | Run dell'Action → **Artifacts** → `pcb-outputs` | I gerber sono in `outputs/gerbers`, pronti per il produttore |
 | Modello 3D STEP | Run dell'Action → **Artifacts** → `pcb-outputs` → `outputs/3d/` | Per la meccanica: si importa in SolidWorks, Fusion, FreeCAD… |
 | Versione da ordinare | **Releases → Draft a new release** | Crea un tag (per esempio `v1.0`) e aggiungi una riga alla tabella *Revisioni* del README |
@@ -280,7 +283,7 @@ Di solito il riepilogo della run (**Actions**, apri la run, **Summary**) dice gi
 | Messaggio del bot o sintomo | Cosa fare |
 | --- | --- |
 | *Questo file non va caricato (…)* | Cancella il file dalla cartella, fai un nuovo commit e **Push origin** |
-| *Progetto KiCad fuori posto* o *più progetti KiCad* | Tieni un solo `.kicad_pro`, direttamente in `hardware/` |
+| *Progetto KiCad fuori posto* o *più progetti KiCad* | Tieni un solo `.kicad_pro`, direttamente in `hardware/`. Se sono varianti della stessa scheda, una per cartella in `hardware/<variante>/` |
 | *La libreria '…' usa il percorso 'C:\…'* | Correggi la tabella delle librerie con `${KIPRJMOD}/lib/local/…` (C6) |
 | *La libreria punta a '…', ma il file non è nella repo* | Copia il file della libreria in `hardware/lib/local/` |
 | *Modello 3D non trovato*, o render senza 3D | Metti il modello in `hardware/lib/local/` e usa un percorso con `${KIPRJMOD}` |
