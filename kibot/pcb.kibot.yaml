@@ -36,8 +36,19 @@ outputs:
     type: pdf_sch_print
     dir: outputs/pdf
 
+  # BOM HTML semplice: viene sempre
+  - name: bom
+    type: bom
+    dir: outputs/bom
+    options:
+      format: HTML
+      output: '%f-bom.%x'
+
+  # BOM interattiva: su alcune schede iBoM fallisce, per questo il workflow
+  # la genera in un passaggio a parte che non blocca il resto
   - name: ibom
     type: ibom
+    run_by_default: false
     dir: outputs/bom
     options:
       output: "%f-ibom.%x"

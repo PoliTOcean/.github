@@ -139,6 +139,23 @@ jobs:
           board: ${{ steps.prj.outputs.board }}
           schema: ${{ steps.prj.outputs.schema }}
 
+      # BOM interattiva a parte: se fallisce restano gli altri file e la BOM semplice
+      - uses: INTI-CMNB/KiBot@v2_k10
+        id: ibom
+        if: steps.prj.outputs.config == '.politocean/kibot/pcb.kibot.yaml'
+        continue-on-error: true
+        with:
+          config: ${{ steps.prj.outputs.config }}
+          dir: .kibot-out
+          board: ${{ steps.prj.outputs.board }}
+          schema: ${{ steps.prj.outputs.schema }}
+          skip: all
+          targets: ibom
+
+      - name: Avviso BOM interattiva
+        if: steps.ibom.outcome == 'failure'
+        run: echo "::warning::${{ matrix.variant && format('[{0}] ', matrix.variant) || '' }}La BOM interattiva (iBoM) non si e' generata. C'e' comunque la BOM semplice in outputs/bom/*-bom.html."
+
       - name: Sistema i file generati
         run: |
           IMG="${{ steps.prj.outputs.img }}"; OUT="${{ steps.prj.outputs.out }}"; N="${{ steps.prj.outputs.name }}"
